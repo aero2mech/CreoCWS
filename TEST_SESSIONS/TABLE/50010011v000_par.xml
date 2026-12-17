@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CreoParamSet>
+    <Parameter Name="DESCRIPTION">
+        <DataType>String</DataType>
+        <Value>TBL_MOD_ASSY</Value>
+    </Parameter>
+    <Parameter Name="MODELED_BY">
+        <DataType>String</DataType>
+        <Value>RUSHIKESH</Value>
+    </Parameter>
+    <Parameter Name="ITEM_TYPE">
+        <DataType>String</DataType>
+        <Value>TBL</Value>
+    </Parameter>
+    <Parameter Name="OBJECT_ID">
+        <DataType>String</DataType>
+        <Value>TBL50010010V000</Value>
+    </Parameter>
+    <Parameter Name="REVISION">
+        <DataType>String</DataType>
+        <Value>A</Value>
+    </Parameter>
+    <Parameter Name="SHORT_DESC">
+        <DataType>String</DataType>
+        <Value>TBL_MOD_ASSY</Value>
+    </Parameter>
+    <Parameter Name="LONG_DESC">
+        <DataType>String</DataType>
+        <Value>Modular Industrial Work Table Assembly</Value>
+    </Parameter>
+    <Parameter Name="TABLE_LEN">
+        <Value>1200.0</Value>
+    </Parameter>
+    <Parameter Name="TABLE_WID">
+        <Value>600.0</Value>
+    </Parameter>
+    <Parameter Name="TABLE_HT">
+        <Value>750.0</Value>
+    </Parameter>
+    <Parameter Name="TOP_THK">
+        <Value>6.0</Value>
+    </Parameter>
+    <Parameter Name="LEG_SIZE">
+        <Value>40.0</Value>
+    </Parameter>
+    <Parameter Name="LEG_COUNT">
+        <Value>4.0</Value>
+    </Parameter>
+    <Parameter Name="TOP_MATERIAL">
+        <DataType>String</DataType>
+        <Value>IS2062_E250</Value>
+    </Parameter>
+    <Parameter Name="DESIGNED_BY">
+        <DataType>String</DataType>
+        <Value>Rushikesh</Value>
+    </Parameter>
+    <Parameter Name="PTC_MASTER_MATERIAL">
+        <DataType>String</DataType>
+        <Value>STEEL_GALVANIZED</Value>
+    </Parameter>
+    <Parameter Name="PTC_REPORTED_MATERIAL">
+        <ValueKind>List</ValueKind>
+        <DataType>String</DataType>
+        <Access>Locked</Access>
+        <Column Name="LIST">
+            <DataType>String</DataType>
+        </Column>
+        <Table>
+            <TableRow>
+                <Value Column="LIST">STEEL_GALVANIZED</Value>
+            </TableRow>
+        </Table>
+    </Parameter>
+</CreoParamSet>

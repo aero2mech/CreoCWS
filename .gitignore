@@ -1,0 +1,39 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Visual Studio / C++ Build Artifacts
+**/build/
+**/x64/
+**/Debug/
+**/Release/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+.vs/
+*.user
+*.suo
+
+# Runtime Data, Logs & Local Vault
+*.db
+*.db-journal
+*.log
+vault_s3/
+sandboxes/
+temp/
+*.zip
+*.pdf
+*.dxf
+*.stp
+*.igs
+
+# OS / Misc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Universal CWS — Enterprise CAD Automation Dome</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; display: flex; flex-direction: column; height: 100vh; }
+    .topbar { background: #0f172a; color: #fff; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; height: 54px; flex-shrink: 0; border-bottom: 1px solid #1e293b; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand span.tag { background: #2563eb; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+    .nav { display: flex; gap: 4px; height: 100%; align-items: center; }
+    .nav button { background: transparent; color: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .nav button:hover { background: #1e293b; color: #fff; }
+    .nav button.active { background: #2563eb; color: #fff; }
+    .q-badge { background: #f59e0b; color: #0f172a; font-size: 11px; padding: 1px 6px; border-radius: 10px; font-weight: 800; }
+    .status-strip { background: #1e293b; color: #cbd5e1; padding: 6px 22px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .svc-pill { display: inline-flex; align-items: center; gap: 5px; margin-right: 14px; text-decoration: none; color: #e2e8f0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.on { background: #22c55e; }
+    .dot.off { background: #ef4444; }
+    .main-area { flex: 1; overflow: hidden; position: relative; }
+    .view { display: none; width: 100%; height: 100%; overflow-y: auto; }
+    .view.active { display: block; }
+    iframe { width: 100%; height: 100%; border: none; background: #f4f6f9; }
+    .dome-container { max-width: 1280px; margin: 24px auto; padding: 0 22px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 22px; }
+    .kpi { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .kpi .lbl { font-size: 12px; color: #64748b; font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+    .card { background: #fff; padding: 22px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .card h2 { margin-top: 0; font-size: 17px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+    .flow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+    .step-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; background: #f8fafc; }
+    .step-box h3 { margin: 0 0 6px; font-size: 14px; color: #1d4ed8; }
+    .step-box p { margin: 0 0 10px; font-size: 12.5px; color: #475569; line-height: 1.5; }
+    .btn-link { display: inline-block; background: #2563eb; color: #fff; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; }
+    .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span>Universal CWS Dome</span>
+    <span class="tag">Creo 10 • Independent PDM • S3 Vault</span>
+  </div>
+  <div class="nav">
+    <button class="active" onclick="switchTab('overview', this)">Dome Overview</button>
+    <button onclick="switchTab('pdm', this)">1. Independent PDM (8001)</button>
+    <button onclick="switchTab('cwsweb', this)">2. CWS Web Batches (8002)</button>
+    <button onclick="switchTab('console', this)">
+      3. CWS Console Queue (8003) <span class="q-badge" id="nav_q_badge">0</span>
+    </button>
+    <button onclick="switchTab('guide', this)">📘 User Help Guide</button>
+  </div>
+</div>
+
+<div class="status-strip">
+  <div>
+    <a class="svc-pill" href="http://127.0.0.1:8001" target="_blank"><span class="dot" id="dot_8001"></span>PDM & Vault (:8001)</a>
+    <a class="svc-pill" href="http://127.0.0.1:8002" target="_blank"><span class="dot" id="dot_8002"></span>CWS Web (:8002)</a>
+    <a class="svc-pill" href="http://127.0.0.1:8003" target="_blank"><span class="dot" id="dot_8003"></span>CWS Console (:8003)</a>
+  </div>
+  <div>Local S3 Vault: <code>H:\UniversalCWS\vault_s3</code></div>
+</div>
+
+<div class="main-area">
+  <!-- TAB 0: DOME OVERVIEW -->
+  <div id="view-overview" class="view active">
+    <div class="dome-container">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">PDM Base Objects</div><div class="val" id="k_objs">0</div></div>
+        <div class="kpi"><div class="lbl">CAD Packages (S3)</div><div class="val" id="k_pkgs">0</div></div>
+        <div class="kpi"><div class="lbl">Queued for Creo</div><div class="val" id="k_q" style="color:#d97706;">0</div></div>
+        <div class="kpi"><div class="lbl">Active in Creo 10</div><div class="val" id="k_proc" style="color:#2563eb;">0</div></div>
+        <div class="kpi"><div class="lbl">Published to PDM</div><div class="val" id="k_done" style="color:#059669;">0</div></div>
+      </div>
+
+      <div class="card">
+        <h2>End-to-End Enterprise Workflow Pipeline</h2>
+        <div class="flow-grid">
+          <div class="step-box">
+            <h3>Step 1: Onboard PDM & CAD</h3>
+            <p>Define Base Objects, global parameter boundaries, upload CAD Package ZIPs, and configure <code>CADRobot_Options.json</code>.</p>
+            <button class="btn-link" onclick="switchTab('pdm', document.querySelectorAll('.nav button')[1])">Open PDM Portal →</button>
+          </div>
+          <div class="step-box">
+            <h3>Step 2: Validate Batch Matrix</h3>
+            <p>Create multi-order matrices (<code>1-010</code>, <code>2-010</code>), ingest SAP XML, or auto-generate boundary test cases against PDM rules.</p>
+            <button class="btn-link" onclick="switchTab('cwsweb', document.querySelectorAll('.nav button')[2])">Open CWS Web →</button>
+          </div>
+          <div class="step-box">
+            <h3>Step 3: Creo 10 Queue & ZIP</h3>
+            <p>Monitor live Creo Parametric XML execution, inspect trail logs, and download consolidated PDF/DXF/BOM ZIP packages.</p>
+            <button class="btn-link" onclick="switchTab('console', document.querySelectorAll('.nav button')[3])">Open CWS Console →</button>
+          </div>
+          <div class="step-box">
+            <h3>Step 4: Help & SOP Guide</h3>
+            <p>Review role responsibilities, XML formats, <code>CADRobot_Options</code> flags, and troubleshooting steps for new engineers.</p>
+            <button class="btn-link" style="background:#475569;" onclick="switchTab('guide', document.querySelectorAll('.nav button')[4])">Read User Guide →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: MILESTONE 1 IFRAME -->
+  <div id="view-pdm" class="view">
+    <iframe src="http://127.0.0.1:8001"></iframe>
+  </div>
+
+  <!-- TAB 2: MILESTONE 2 IFRAME -->
+  <div id="view-cwsweb" class="view">
+    <iframe src="http://127.0.0.1:8002"></iframe>
+  </div>
+
+  <!-- TAB 3: MILESTONE 3 IFRAME -->
+  <div id="view-console" class="view">
+    <iframe src="http://127.0.0.1:8003"></iframe>
+  </div>
+
+  <!-- TAB 4: USER HELP GUIDE -->
+  <div id="view-guide" class="view">
+    <div class="dome-container">
+      <div class="card">
+        <h2>📘 Universal CWS Platform — User Operation Guide & SOP</h2>
+        <p style="font-size:13.5px; color:#475569;">
+          This platform unifies <strong>Independent PDM</strong>, <strong>CWS Web Batch Validation</strong>, and <strong>Creo 10 CAD Worker Automation</strong> into a single workflow. Follow the standard operating procedure below to onboard new CAD models and run automated configurations.
+        </p>
+
+        <div class="guide-grid">
+          <div class="step-box">
+            <h3>1. CAD Engineer: Preparing & Uploading a CAD Package</h3>
+            <p><strong>A. Model Setup:</strong> Ensure your Creo <code>.prt</code> or <code>.asm</code> has named global parameters (e.g., <code>LENGTH</code>, <code>WIDTH</code>, <code>THICKNESS</code>, <code>CUSTOM_MAT</code>) linked to your drawing views and title block.</p>
+            <p><strong>B. Package ZIP:</strong> Zip the master <code>.prt</code>/<code>.asm</code>, all sub-components, and matching <code>.drw</code> files into a single <code>.zip</code> archive (avoid spaces in filenames).</p>
+            <p><strong>C. Register in PDM (Port 8001):</strong> Create the Base Object with min/max/list rules, upload the ZIP, and verify <code>Drawing Map</code> and <code>CADRobot_Options.json</code>.</p>
+          </div>
+
+          <div class="step-box">
+            <h3>2. Application / Sales Engineer: Running Batch Orders</h3>
+            <p><strong>A. Select Base Object (Port 8002):</strong> Choose the released item revision from the dropdown to auto-load its PDM characteristics and defaults.</p>
+            <p><strong>B. Build Matrix or Upload XML:</strong> Add order columns (<code>1-010</code>, <code>2-010</code>), click <em>AI Generate Boundary Matrix</em>, or upload an external SAP <code>&lt;Z1CUVLM&gt;</code> XML file.</p>
+            <p><strong>C. Execution Mode:</strong> Use <strong>Configure in PDM Only</strong> to validate rules without CAD, or <strong>Configure in CAD</strong> to dispatch valid orders to Creo 10.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:20px; font-size:15px;">3. Reference: CADRobot_Options.json Controls</h3>
+        <table>
+          <thead><tr><th>Option Flag</th><th>Effect on Creo 10 CAD Worker</th></tr></thead>
+          <tbody>
+            <tr><td><code>export_pdf</code></td><td>Exports a full-sheet PDF from the mapped <code>.drw</code> drawing file.</td></tr>
+            <tr><td><code>export_dxf</code></td><td>Exports a 1:1 manufacturing DXF flat/drawing profile for laser/CNC cutting.</td></tr>
+            <tr><td><code>export_bom_csv</code></td><td>Generates a structured CSV manifest of configured attributes and values.</td></tr>
+            <tr><td><code>zip_all</code></td><td>Bundles PDF, DXF, BOM CSV, and <code>order_params.xml</code> into one downloadable ZIP in S3 Vault.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top:20px; font-size:15px;">4. Troubleshooting Common Issues</h3>
+        <table>
+          <thead><tr><th>Symptom</th><th>Cause & Resolution</th></tr></thead>
+          <tbody>
+            <tr><td>Red dot on port <code>8001</code>, <code>8002</code>, or <code>8003</code></td><td>That microservice isn't running yet. Run <code>.\start_dome.ps1</code> in <code>H:\UniversalCWS</code> to launch all ports together.</td></tr>
+            <tr><td>Order marked <code>FAILED_PDM</code> in CWS Web</td><td>One or more attributes violated PDM min/max limits or allowed values. Read the red error message under <em>PDM Gate</em> and adjust the value.</td></tr>
+            <tr><td>Order stays <code>QUEUED</code> in CWS Console</td><td>Ensure <code>creo_worker_m3.py</code> is running in a PowerShell terminal so it can claim queued jobs and launch Creo 10.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(`view-${tabId}`).classList.add("active");
+  }
+
+  async function refreshDome() {
+    try {
+      const res = await fetch("/api/dome/summary");
+      const data = await res.json();
+      const m = data.metrics;
+      document.getElementById("k_objs").textContent = m.pdm_objects;
+      document.getElementById("k_pkgs").textContent = m.cad_packages;
+      document.getElementById("k_q").textContent = m.queued;
+      document.getElementById("k_proc").textContent = m.processing;
+      document.getElementById("k_done").textContent = m.completed;
+      document.getElementById("nav_q_badge").textContent = m.queued + m.processing;
+
+      document.getElementById("dot_8001").className = "dot " + (data.services.m1_pdm.online ? "on" : "off");
+      document.getElementById("dot_8002").className = "dot " + (data.services.m2_cws_web.online ? "on" : "off");
+      document.getElementById("dot_8003").className = "dot " + (data.services.m3_console.online ? "on" : "off");
+    } catch (e) {}
+  }
+
+  refreshDome();
+  setInterval(refreshDome, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Universal CWS — Milestone 1: Independent PDM & CAD Packages</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; }
+    header { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 18px; margin: 0; }
+    .badge { background: #2563eb; padding: 3px 10px; border-radius: 12px; font-size: 12px; white-space: nowrap; }
+    .tabs { max-width: 1440px; margin: 14px auto 0; padding: 0 16px; display: flex; gap: 8px; }
+    .tab-btn { background: #e2e8f0; color: #334155; padding: 8px 16px; border-radius: 6px 6px 0 0; border: none; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #fff; color: #0f172a; box-shadow: 0 -1px 3px rgba(0,0,0,0.06); }
+    .type-pill { background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; margin-right: 6px; }
+    .container { max-width: 1440px; margin: 0 auto 24px; padding: 0 16px; display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    @media (min-width: 1180px) { .container { grid-template-columns: 480px 1fr; } }
+    .single-container { max-width: 1440px; margin: 0 auto 24px; padding: 0 16px; }
+    .card { background: #fff; border-radius: 0 8px 8px 8px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; min-width: 0; }
+    h2 { font-size: 16px; margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 4px; color: #475569; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; background: #fff; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1.6fr 0.7fr 0.6fr; gap: 10px; }
+    .attr-row { display: grid; grid-template-columns: 1.4fr 0.9fr 0.9fr auto; gap: 6px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0; align-items: center; }
+    .attr-row .a-allowed { grid-column: span 2; }
+    button { background: #2563eb; color: #fff; border: none; padding: 8px 13px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 12px; white-space: nowrap; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #e2e8f0; color: #1e293b; }
+    button.danger { background: #fee2e2; color: #b91c1c; padding: 6px 10px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; min-width: 520px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; }
+    th { background: #f8fafc; color: #475569; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #dcfce7; color: #166534; }
+    .warn { background: #fef3c7; color: #92400e; padding: 6px 10px; border-radius: 5px; font-size: 12px; margin-top: 6px; }
+    .opts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0; font-size: 12px; }
+    .opts-grid label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; }
+    .opts-grid input { width: auto; }
+    .hidden { display: none; }
+    code { word-break: break-all; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Universal CWS Ecosystem — Milestone 1: Independent PDM & CAD Vault</h1>
+  <span class="badge">Local S3 Vault: H:\UniversalCWS\vault_s3</span>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab_items_btn" onclick="switchTab('items')">Items & CAD Packages</button>
+  <button class="tab-btn" id="tab_mats_btn" onclick="switchTab('mats')">Materials Catalog</button>
+</div>
+
+<!-- TAB 1: Items & CAD Packages -->
+<div id="tab_items" class="container">
+  <div>
+    <div class="card">
+      <h2>1. Register / Update PDM Base Object</h2>
+      <div class="row-3">
+        <div><label>Object ID / Item Number</label><input id="item_number" value="TBL50010010V000" /></div>
+        <div><label>Item Type</label><input id="item_type" value="TBL" /></div>
+        <div><label>Revision</label><input id="revision" value="A" /></div>
+      </div>
+      <div class="row">
+        <div><label>Short Description (UPPERCASE)</label><input id="obj_name" value="TBL_MOD_ASSY" /></div>
+        <div><label>Lifecycle State</label>
+          <select id="lifecycle_state"><option value="RELEASED">RELEASED</option><option value="IN_WORK">IN_WORK</option></select>
+        </div>
+      </div>
+      <label>Long Description</label>
+      <input id="description" value="Modular Industrial Work Table Assembly" />
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+        <label style="margin:0;">Global PDM Attributes & Validation Rules</label>
+        <button type="button" class="secondary" onclick="addAttrRow()">+ Add Attribute</button>
+      </div>
+      <div id="attr_list" style="margin-top:8px;"></div>
+      <button style="margin-top:14px; width:100%;" onclick="createBaseObject()">Save Base Object to PDM</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>2. PDM Repository & CAD Packages</h2>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="item_search" placeholder="Search items by Object ID, type (TBL), or description..." oninput="loadObjects()" />
+      </div>
+      <div id="item_types_bar" style="margin-bottom:12px; font-size:12px; color:#475569;"></div>
+      <div id="pdm_objects_container">Loading PDM objects...</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Standalone Materials Table -->
+<div id="tab_mats" class="single-container hidden">
+  <div class="card">
+    <h2>Standalone Materials Catalog (Searchable & Editable)</h2>
+    <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+      <input id="mat_search" placeholder="Search material code, name, or category..." oninput="loadMaterials()" style="flex:1; min-width:220px;" />
+      <input id="new_mat_code" placeholder="Code (e.g. SS316)" style="width:150px;" />
+      <input id="new_mat_name" placeholder="Name" style="width:200px;" />
+      <input id="new_mat_cat" placeholder="Category (METAL)" value="METAL" style="width:130px;" />
+      <input id="new_mat_density" placeholder="Density kg/m³" type="number" step="0.1" style="width:120px;" />
+      <button onclick="addMaterial()">+ Add / Save Material</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Density (kg/m³)</th><th>Notes</th><th>Actions</th></tr></thead>
+        <tbody id="materials_tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cachedObjects = [];
+  const defaultAttrs = [
+    { name: "TABLE_LEN", type: "FLOAT", def: "1200", min: "600", max: "2400", allowed: "" },
+    { name: "TABLE_WID", type: "FLOAT", def: "600", min: "400", max: "1200", allowed: "" },
+    { name: "TABLE_HT", type: "FLOAT", def: "750", min: "600", max: "1100", allowed: "" },
+    { name: "TOP_MAT", type: "LIST", def: "IS2062_E250", min: "", max: "", allowed: "IS2062_E250,SS304,AL6061_T6" }
+  ];
+
+  function switchTab(tab) {
+    document.getElementById("tab_items").classList.toggle("hidden", tab !== "items");
+    document.getElementById("tab_mats").classList.toggle("hidden", tab !== "mats");
+    document.getElementById("tab_items_btn").classList.toggle("active", tab === "items");
+    document.getElementById("tab_mats_btn").classList.toggle("active", tab === "mats");
+    if (tab === "mats") loadMaterials();
+  }
+
+  function addAttrRow(a = { name: "", type: "FLOAT", def: "", min: "", max: "", allowed: "" }) {
+    const div = document.createElement("div");
+    div.className = "attr-row";
+    div.innerHTML = `
+      <input placeholder="Attr Name" value="${a.name}" class="a-name" />
+      <select class="a-type">
+        <option ${a.type==="FLOAT"?"selected":""}>FLOAT</option>
+        <option ${a.type==="INTEGER"?"selected":""}>INTEGER</option>
+        <option ${a.type==="STRING"?"selected":""}>STRING</option>
+        <option ${a.type==="LIST"?"selected":""}>LIST</option>
+      </select>
+      <input placeholder="Default" value="${a.def}" class="a-def" />
+      <button type="button" class="danger" onclick="this.parentElement.remove()">X</button>
+      <input placeholder="Min" value="${a.min || ""}" class="a-min" />
+      <input placeholder="Max" value="${a.max || ""}" class="a-max" />
+      <input placeholder="Allowed CSV" value="${a.allowed || ""}" class="a-allowed" />
+    `;
+    document.getElementById("attr_list").appendChild(div);
+  }
+  defaultAttrs.forEach(addAttrRow);
+
+  function editObjectIntoForm(objId) {
+    const o = cachedObjects.find(x => x.id === objId);
+    if (!o) return;
+    document.getElementById("item_number").value = o.item_number;
+    document.getElementById("item_type").value = o.item_type || "GEN";
+    document.getElementById("revision").value = o.revision;
+    document.getElementById("obj_name").value = o.short_desc || o.name;
+    document.getElementById("description").value = o.long_desc || o.description;
+    document.getElementById("lifecycle_state").value = o.lifecycle_state;
+    const list = document.getElementById("attr_list");
+    list.innerHTML = "";
+    o.attributes.forEach(a => addAttrRow({
+      name: a.attr_name, type: a.data_type, def: a.default_value,
+      min: a.min_value, max: a.max_value, allowed: (a.allowed_values || []).join(",")
+    }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function createBaseObject() {
+    const attrs = [...document.querySelectorAll(".attr-row")].map(r => ({
+      attr_name: r.querySelector(".a-name").value.trim(),
+      data_type: r.querySelector(".a-type").value,
+      default_value: r.querySelector(".a-def").value.trim(),
+      min_value: r.querySelector(".a-min").value.trim() || null,
+      max_value: r.querySelector(".a-max").value.trim() || null,
+      allowed_values: r.querySelector(".a-allowed").value.split(",").map(s => s.trim()).filter(Boolean),
+      required: true
+    })).filter(a => a.attr_name);
+
+    const shortDesc = document.getElementById("obj_name").value.trim().toUpperCase();
+    const longDesc = document.getElementById("description").value.trim();
+    const res = await fetch("/api/pdm/objects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        item_number: document.getElementById("item_number").value.trim(),
+        item_type: document.getElementById("item_type").value.trim().toUpperCase(),
+        revision: document.getElementById("revision").value.trim(),
+        short_desc: shortDesc, long_desc: longDesc, name: shortDesc, description: longDesc,
+        lifecycle_state: document.getElementById("lifecycle_state").value,
+        attributes: attrs
+      })
+    });
+    if (!res.ok) { alert((await res.json()).detail || "Error saving object"); return; }
+    loadObjects();
+  }
+
+  async function uploadPackage(objId) {
+    const fileInput = document.getElementById(`pkg_file_${objId}`);
+    if (!fileInput.files.length) return alert("Select a .zip CAD package first.");
+    const fd = new FormData();
+    fd.append("file", fileInput.files[0]);
+    const res = await fetch(`/api/pdm/objects/${objId}/packages`, { method: "POST", body: fd });
+    if (!res.ok) { alert((await res.json()).detail || "Upload failed"); return; }
+    loadObjects();
+  }
+
+  async function savePackageMeta(pkgId) {
+    await fetch(`/api/pdm/packages/${pkgId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        package_name: document.getElementById(`pkg_name_${pkgId}`).value.trim(),
+        top_model: document.getElementById(`pkg_top_${pkgId}`).value.trim()
+      })
+    });
+    loadObjects();
+  }
+
+  async function deletePackage(pkgId) {
+    if (!confirm("Delete this CAD package ZIP from PDM and Vault?")) return;
+    await fetch(`/api/pdm/packages/${pkgId}`, { method: "DELETE" });
+    loadObjects();
+  }
+
+  async function saveOptions(pkgId) {
+    await fetch(`/api/pdm/packages/${pkgId}/options`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        export_pdf: document.getElementById(`opt_pdf_${pkgId}`).checked,
+        export_dxf: document.getElementById(`opt_dxf_${pkgId}`).checked,
+        export_bom_csv: document.getElementById(`opt_bom_${pkgId}`).checked,
+        export_step: document.getElementById(`opt_step_${pkgId}`).checked,
+        export_iges: document.getElementById(`opt_iges_${pkgId}`).checked,
+        zip_all: document.getElementById(`opt_zip_${pkgId}`).checked,
+        output_prefix: document.getElementById(`opt_prefix_${pkgId}`).value,
+        target_pdm_state: "RELEASED",
+        drawing_map: {}
+      })
+    });
+    alert("CADRobot_Options.json synced to S3 Vault!");
+    loadObjects();
+  }
+
+  async function loadItemTypes() {
+    const res = await fetch("/api/pdm/item-types");
+    if (!res.ok) return;
+    const types = await res.json();
+    document.getElementById("item_types_bar").innerHTML = types.length
+      ? `<strong>Commodities:</strong> ` + types.map(t => `<span class="type-pill">${t.code}</span>`).join("")
+      : `<strong>Commodities:</strong> <em>None yet</em>`;
+  }
+
+  async function loadObjects() {
+    loadItemTypes();
+    const q = encodeURIComponent(document.getElementById("item_search").value.trim());
+    const res = await fetch(`/api/pdm/objects?q=${q}`);
+    cachedObjects = await res.json();
+    const container = document.getElementById("pdm_objects_container");
+    if (!cachedObjects.length) { container.innerHTML = "<p style='color:#64748b;font-size:13px;'>No matching items found.</p>"; return; }
+    container.innerHTML = cachedObjects.map(o => `
+      <div style="border:1px solid #cbd5e1; border-radius:6px; padding:14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <span class="type-pill">${o.item_type || "GEN"}</span>
+            <strong>${o.item_number} / Rev ${o.revision}</strong> — ${o.short_desc || o.name}
+            <div style="font-size:12px; color:#64748b;">${o.long_desc || o.description}</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="pill">${o.lifecycle_state}</span>
+            <button class="secondary" onclick="editObjectIntoForm(${o.id})">Edit</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Boundary / Allowed</th></tr></thead>
+            <tbody>${o.attributes.map(a => `
+              <tr><td><strong>${a.attr_name}</strong></td><td>${a.data_type}</td><td>${a.default_value}</td>
+              <td>${a.allowed_values.length ? a.allowed_values.join(", ") : `${a.min_value ?? "-∞"} to ${a.max_value ?? "+∞"}`}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px; background:#f8fafc; padding:10px; border-radius:5px;">
+          <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Upload / Replace CAD Package (.zip)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="file" id="pkg_file_${o.id}" accept=".zip" style="flex:1;" />
+            <button onclick="uploadPackage(${o.id})">Upload to S3 Vault</button>
+          </div>
+        </div>
+        ${o.packages.map(p => `
+          <div style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px; font-size:12px;">
+            <div class="row">
+              <div><label>Package Name</label><input id="pkg_name_${p.id}" value="${p.package_name}" /></div>
+              <div><label>Top Model</label><input id="pkg_top_${p.id}" value="${p.top_model || ""}" /></div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="secondary" onclick="savePackageMeta(${p.id})">Save Package Info</button>
+              <button class="danger" onclick="deletePackage(${p.id})">Delete Package</button>
+            </div>
+            <div style="color:#64748b; margin-top:6px;">S3 Key: <code>${p.s3_key}</code></div>
+            <div style="color:#475569;">Files: ${(p.discovered_files || []).join(", ")}</div>
+            ${(p.audit_warnings || []).map(w => `<div class="warn">⚠ ${w}</div>`).join("")}
+            <div style="margin-top:8px; background:#eff6ff; padding:10px; border-radius:5px;">
+              <strong>CADRobot_Options.json</strong>
+              <div class="opts-grid">
+                <label><input type="checkbox" id="opt_pdf_${p.id}" ${p.cad_options.export_pdf?"checked":""}/> Export PDF</label>
+                <label><input type="checkbox" id="opt_dxf_${p.id}" ${p.cad_options.export_dxf?"checked":""}/> Export DXF</label>
+                <label><input type="checkbox" id="opt_bom_${p.id}" ${p.cad_options.export_bom_csv?"checked":""}/> Export BOM CSV</label>
+                <label><input type="checkbox" id="opt_step_${p.id}" ${p.cad_options.export_step?"checked":""}/> Export STEP</label>
+                <label><input type="checkbox" id="opt_iges_${p.id}" ${p.cad_options.export_iges?"checked":""}/> Export IGES</label>
+                <label><input type="checkbox" id="opt_zip_${p.id}" ${p.cad_options.zip_all?"checked":""}/> Zip All</label>
+                <div><input id="opt_prefix_${p.id}" value="${p.cad_options.output_prefix || ""}" placeholder="Output Prefix" /></div>
+              </div>
+              <button class="secondary" onclick="saveOptions(${p.id})">Update CADRobot_Options</button>
+            </div>
+          </div>`).join("")}
+      </div>`).join("");
+  }
+
+  async function loadMaterials() {
+    const q = encodeURIComponent(document.getElementById("mat_search").value.trim());
+    const res = await fetch(`/api/pdm/materials?q=${q}`);
+    const mats = await res.json();
+    document.getElementById("materials_tbody").innerHTML = mats.map(m => `
+      <tr>
+        <td><input id="mc_${m.id}" value="${m.code}" /></td>
+        <td><input id="mn_${m.id}" value="${m.name}" /></td>
+        <td><input id="mcat_${m.id}" value="${m.category}" /></td>
+        <td><input id="md_${m.id}" type="number" step="0.1" value="${m.density_kg_m3 ?? ""}" /></td>
+        <td><input id="mno_${m.id}" value="${m.notes || ""}" /></td>
+        <td style="white-space:nowrap;">
+          <button class="secondary" onclick="saveMaterial(${m.id})">Save</button>
+          <button class="danger" onclick="deleteMaterial(${m.id})">Delete</button>
+        </td>
+      </tr>`).join("");
+  }
+
+  async function addMaterial() {
+    const res = await fetch("/api/pdm/materials", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: document.getElementById("new_mat_code").value.trim(),
+        name: document.getElementById("new_mat_name").value.trim(),
+        category: document.getElementById("new_mat_cat").value.trim() || "METAL",
+        density_kg_m3: parseFloat(document.getElementById("new_mat_density").value) || null,
+        notes: ""
+      })
+    });
+    if (!res.ok) { alert((await res.json()).detail || "Error"); return; }
+    document.getElementById("new_mat_code").value = "";
+    document.getElementById("new_mat_name").value = "";
+    document.getElementById("new_mat_density").value = "";
+    loadMaterials();
+  }
+
+  async function saveMaterial(id) {
+    await fetch(`/api/pdm/materials/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: document.getElementById(`mc_${id}`).value.trim(),
+        name: document.getElementById(`mn_${id}`).value.trim(),
+        category: document.getElementById(`mcat_${id}`).value.trim(),
+        density_kg_m3: parseFloat(document.getElementById(`md_${id}`).value) || null,
+        notes: document.getElementById(`mno_${id}`).value.trim()
+      })
+    });
+    loadMaterials();
+  }
+
+  async function deleteMaterial(id) {
+    if (!confirm("Delete this material?")) return;
+    await fetch(`/api/pdm/materials/${id}`, { method: "DELETE" });
+    loadMaterials();
+  }
+
+  loadObjects();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+CWS_PUB_LABEL
+Publish to Universal PDM
+#
+#
+CWS_PUB_HELP
+Extracts designated parameters and CAD package to Universal PDM
+#
+#

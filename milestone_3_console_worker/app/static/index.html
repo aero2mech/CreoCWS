@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Universal CWS — Milestone 3: CWS Console & CAD Worker Queue</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; }
+    header { background: #0f172a; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 18px; margin: 0; }
+    .badge { background: #d97706; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .container { max-width: 1380px; margin: 22px auto; padding: 0 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stat-card { background: #fff; padding: 14px 18px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stat-card .num { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2 { font-size: 16px; margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; }
+    th { background: #f8fafc; color: #334155; }
+    tr.has-preview:hover { background: #f0f9ff; cursor: pointer; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+    .QUEUED { background: #fef3c7; color: #92400e; }
+    .PROCESSING { background: #dbeafe; color: #1e40af; }
+    .COMPLETED, .PUBLISHED_PDM { background: #dcfce7; color: #166534; }
+    .FAILED { background: #fee2e2; color: #b91c1c; }
+    .PENDING { background: #f1f5f9; color: #475569; }
+    button { background: #2563eb; color: #fff; border: none; padding: 5px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #1e293b; }
+    button.zip { background: #059669; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; }
+
+    #pdf_preview_popup {
+      display: none;
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: 520px;
+      height: 380px;
+      background: #fff;
+      border: 2px solid #0f172a;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+      z-index: 9999;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #pdf_preview_header {
+      background: #0f172a;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #pdf_preview_frame { width: 100%; height: 100%; border: none; flex: 1; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Universal CWS Ecosystem — Milestone 3: CWS Console & CAD Worker Queue</h1>
+  <span class="badge">Auto-Polling Live Queue (Every 3s)</span>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat-card"><div style="color:#64748b;font-size:12px;">Queued Orders</div><div class="num" id="st_queued">0</div></div>
+    <div class="stat-card"><div style="color:#64748b;font-size:12px;">Active in Creo</div><div class="num" id="st_proc" style="color:#2563eb;">0</div></div>
+    <div class="stat-card"><div style="color:#64748b;font-size:12px;">Published to PDM</div><div class="num" id="st_done" style="color:#059669;">0</div></div>
+    <div class="stat-card"><div style="color:#64748b;font-size:12px;">Failed Jobs</div><div class="num" id="st_fail" style="color:#dc2626;">0</div></div>
+  </div>
+
+  <div class="card">
+    <h2>
+      <span>CWS Console — Execution Queue & PDM Publishing Telemetry</span>
+      <button class="secondary" onclick="loadQueue()">Refresh Now</button>
+    </h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>State</th>
+            <th>Configured Object ID</th>
+            <th>Batch / Order</th>
+            <th>Parameters</th>
+            <th>Worker Node</th>
+            <th>CAD [s]</th>
+            <th>PDM Upload</th>
+            <th>Deliverables & Logs</th>
+          </tr>
+        </thead>
+        <tbody id="queue_body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="inspector_card" style="display:none;">
+    <h2>
+      <span id="inspector_title">Inspector</span>
+      <button class="secondary" onclick="document.getElementById('inspector_card').style.display='none'">Close</button>
+    </h2>
+    <pre id="inspector_body"></pre>
+  </div>
+</div>
+
+<div id="pdf_preview_popup" onmouseleave="hidePdfPreview()">
+  <div id="pdf_preview_header">
+    <span id="pdf_preview_title">Drawing PDF Preview</span>
+    <button class="secondary" style="padding:2px 8px;" onclick="hidePdfPreview()">Close</button>
+  </div>
+  <iframe id="pdf_preview_frame" src="about:blank"></iframe>
+</div>
+
+<script>
+  let cachedJobs = [];
+  let activePreviewJobId = null;
+
+  async function loadQueue() {
+    const res = await fetch("/api/console/queue");
+    cachedJobs = await res.json();
+
+    document.getElementById("st_queued").textContent = cachedJobs.filter(j => j.cad_status === "QUEUED").length;
+    document.getElementById("st_proc").textContent = cachedJobs.filter(j => j.cad_status === "PROCESSING").length;
+    document.getElementById("st_done").textContent = cachedJobs.filter(j => j.cad_status === "COMPLETED").length;
+    document.getElementById("st_fail").textContent = cachedJobs.filter(j => j.cad_status === "FAILED").length;
+
+    const tbody = document.getElementById("queue_body");
+    if (!cachedJobs.length) {
+      tbody.innerHTML = "<tr><td colspan='8' style='text-align:center;color:#64748b;padding:20px;'>No CAD jobs queued yet. Dispatch a batch from Milestone 2 (port 8002).</td></tr>";
+      return;
+    }
+
+    tbody.innerHTML = cachedJobs.map((j, idx) => `
+      <tr class="${j.cad_status === "COMPLETED" ? "has-preview" : ""}"
+          ${j.cad_status === "COMPLETED" ? `onmouseenter="showPdfPreview(${j.id}, '${j.configured_object_id}')"` : ""}>
+        <td><span class="pill ${j.cad_status}">${j.cad_status}</span></td>
+        <td><code>${j.configured_object_id}</code></td>
+        <td><strong>${j.batch_code}</strong> / ${j.order_seq}</td>
+        <td>${Object.entries(j.parameters).map(([k,v]) => `${k}=${v}`).join(", ")}</td>
+        <td><code>${j.worker_id}</code></td>
+        <td>${j.duration_sec}s</td>
+        <td><span class="pill ${j.pdm_upload_status}">${j.pdm_upload_status}</span></td>
+        <td style="display:flex; gap:5px; flex-wrap:wrap;">
+          ${j.cad_status === "COMPLETED" ? `<a href="/api/console/download/${j.id}"><button class="zip">⬇ ZIP</button></a>` : ""}
+          ${j.creo_xml_key ? `<button class="secondary" onclick="viewXml('${j.creo_xml_key}')">XML</button>` : ""}
+          <button class="secondary" onclick="viewLog(${idx})">LOG</button>
+          ${j.cad_status === "FAILED" || j.cad_status === "COMPLETED" ? `<button class="secondary" onclick="requeue(${j.id})">↻</button>` : ""}
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function showPdfPreview(jobId, label) {
+    if (activePreviewJobId === jobId) return;
+    activePreviewJobId = jobId;
+    document.getElementById("pdf_preview_title").textContent = `PDF Preview: ${label}`;
+    document.getElementById("pdf_preview_frame").src = `/api/console/preview-pdf/${jobId}#view=FitH`;
+    document.getElementById("pdf_preview_popup").style.display = "flex";
+  }
+
+  function hidePdfPreview() {
+    activePreviewJobId = null;
+    document.getElementById("pdf_preview_popup").style.display = "none";
+  }
+
+  async function viewXml(s3Key) {
+    const res = await fetch(`/api/console/xml?s3_key=${encodeURIComponent(s3Key)}`);
+    document.getElementById("inspector_card").style.display = "block";
+    document.getElementById("inspector_title").textContent = `Creo Parameter XML: ${s3Key}`;
+    document.getElementById("inspector_body").textContent = await res.text();
+  }
+
+  function viewLog(idx) {
+    const j = cachedJobs[idx];
+    document.getElementById("inspector_card").style.display = "block";
+    document.getElementById("inspector_title").textContent = `Execution & Trail Log: ${j.configured_object_id}`;
+    document.getElementById("inspector_body").textContent = j.worker_log || "No worker output recorded yet.";
+  }
+
+  async function requeue(jobId) {
+    await fetch(`/api/console/jobs/${jobId}/requeue`, { method: "POST" });
+    loadQueue();
+  }
+
+  loadQueue();
+  setInterval(loadQueue, 3000);
+</script>
+</body>
+</html>

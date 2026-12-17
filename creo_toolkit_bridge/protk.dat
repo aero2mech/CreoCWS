@@ -1,0 +1,8 @@
+name UniversalCWS_Bridge
+startup dll
+exec_file H:\UniversalCWS\creo_toolkit_bridge\build\Release\UniversalCWS_Bridge.dll
+text_dir H:\UniversalCWS\creo_toolkit_bridge\text
+allow_stop TRUE
+delay_start FALSE
+revision 10.0
+end

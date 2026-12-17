@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Universal CWS — Milestone 2: CWS Web Validation & Batch Matrix</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; }
+    header { background: #0f172a; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 18px; margin: 0; }
+    .badge { background: #059669; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+    .container { max-width: 1320px; margin: 22px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2 { font-size: 16px; margin-top: 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #475569; }
+    select, input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 9px 14px; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    button:hover { background: #1d4ed8; }
+    button.ai { background: #7c3aed; }
+    button.ai:hover { background: #6d28d9; }
+    button.secondary { background: #e2e8f0; color: #1e293b; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; color: #334155; }
+    .matrix-input { width: 110px; padding: 6px 8px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+    .pill.pass { background: #dcfce7; color: #166534; }
+    .pill.fail { background: #fee2e2; color: #b91c1c; }
+    .pill.queue { background: #dbeafe; color: #1e40af; }
+    .pill.skip { background: #f1f5f9; color: #475569; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Universal CWS Ecosystem — Milestone 2: CWS Web Batch Matrix & PDM Validator</h1>
+  <span class="badge">Connected to PDM (M1) & S3 Vault</span>
+</header>
+
+<div class="container">
+  <!-- Section 1: Batch Creation & Multi-Order Matrix -->
+  <div class="card">
+    <h2>
+      <span>1. Configure Test / Production Batch Matrix</span>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" onclick="addOrderColumn()">+ Add Order Column</button>
+        <button class="ai" onclick="aiGenerateOrders()">✨ AI Generate Boundary Matrix</button>
+      </div>
+    </h2>
+
+    <div class="toolbar">
+      <div>
+        <label>Select Base Object (from Independent PDM)</label>
+        <select id="base_object_select" onchange="onBaseObjectChange()" style="min-width:280px;"></select>
+      </div>
+      <div>
+        <label>Execution Mode</label>
+        <select id="execution_mode">
+          <option value="CAD">Configure in CAD (Validate PDM + Queue Creo XML)</option>
+          <option value="PDM_ONLY">Configure in PDM Only (Validate & Register Item Only)</option>
+        </select>
+      </div>
+      <div>
+        <label>Or Upload SAP Order XML</label>
+        <input type="file" id="sap_xml_file" accept=".xml" onchange="uploadSapXml()" />
+      </div>
+    </div>
+
+    <div id="agent_banner" style="display:none; background:#f3e8ff; color:#5b21b6; padding:8px 12px; border-radius:5px; font-size:12px; margin-bottom:10px;"></div>
+
+    <div style="overflow-x:auto;">
+      <table id="matrix_table">
+        <thead id="matrix_head"></thead>
+        <tbody id="matrix_body"></tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+      <button onclick="submitBatch()">Execute Batch Validation & Dispatch</button>
+    </div>
+  </div>
+
+  <!-- Section 2: Validated Batches, Configured Objects & XML Artifacts -->
+  <div class="card">
+    <h2>
+      <span>2. Batch Execution Results & Generated S3 XML Payloads</span>
+      <button class="secondary" onclick="loadBatches()">Refresh</button>
+    </h2>
+    <div id="batches_container">Loading batches...</div>
+  </div>
+
+  <!-- XML Inspector Modal / Panel -->
+  <div class="card" id="xml_panel" style="display:none;">
+    <h2>
+      <span id="xml_panel_title">XML Payload Inspector</span>
+      <button class="secondary" onclick="document.getElementById('xml_panel').style.display='none'">Close</button>
+    </h2>
+    <pre id="xml_panel_content"></pre>
+  </div>
+</div>
+
+<script>
+  let pdmObjects = [];
+  let currentObj = null;
+  let orderColumns = []; // [{ order_seq: "1-010", parameters: {...} }]
+
+  async function init() {
+    const res = await fetch("/api/cws/pdm-objects");
+    pdmObjects = await res.json();
+    const sel = document.getElementById("base_object_select");
+    if (!pdmObjects.length) {
+      sel.innerHTML = "<option>No PDM Objects found — create one in Milestone 1</option>";
+      return;
+    }
+    sel.innerHTML = pdmObjects.map((o, idx) => `<option value="${idx}">${o.item_number} / Rev ${o.revision} — ${o.name}</option>`).join("");
+    onBaseObjectChange();
+    loadBatches();
+  }
+
+  function onBaseObjectChange() {
+    const idx = document.getElementById("base_object_select").value;
+    currentObj = pdmObjects[idx];
+    if (!currentObj) return;
+    const defaults = {};
+    currentObj.attributes.forEach(a => defaults[a.attr_name] = a.default_value);
+    orderColumns = [{ order_seq: "1-010", parameters: { ...defaults } }];
+    renderMatrix();
+  }
+
+  function addOrderColumn() {
+    if (!currentObj) return;
+    const nextNum = orderColumns.length + 1;
+    const defaults = {};
+    currentObj.attributes.forEach(a => defaults[a.attr_name] = a.default_value);
+    orderColumns.push({ order_seq: `${nextNum}-010`, parameters: defaults });
+    renderMatrix();
+  }
+
+  function renderMatrix() {
+    if (!currentObj) return;
+    const head = document.getElementById("matrix_head");
+    const body = document.getElementById("matrix_body");
+
+    head.innerHTML = `
+      <tr>
+        <th>PDM Characteristic</th>
+        <th>Rule / Allowed</th>
+        ${orderColumns.map((col, cIdx) => `
+          <th>
+            Order ${col.order_seq}
+            ${orderColumns.length > 1 ? `<button class="secondary" style="padding:2px 6px;margin-left:4px;" onclick="removeCol(${cIdx})">x</button>` : ""}
+          </th>
+        `).join("")}
+      </tr>
+    `;
+
+    body.innerHTML = currentObj.attributes.map(attr => `
+      <tr>
+        <td><strong>${attr.attr_name}</strong> <span style="color:#64748b;font-size:11px;">(${attr.data_type})</span></td>
+        <td style="font-size:12px;color:#475569;">
+          ${attr.allowed_values.length ? attr.allowed_values.join(", ") : `${attr.min_value ?? "-∞"} to ${attr.max_value ?? "+∞"}`}
+        </td>
+        ${orderColumns.map((col, cIdx) => `
+          <td>
+            <input class="matrix-input" value="${col.parameters[attr.attr_name] ?? ""}"
+              onchange="orderColumns[${cIdx}].parameters['${attr.attr_name}'] = this.value" />
+          </td>
+        `).join("")}
+      </tr>
+    `).join("");
+  }
+
+  function removeCol(idx) {
+    orderColumns.splice(idx, 1);
+    renderMatrix();
+  }
+
+  async function aiGenerateOrders() {
+    if (!currentObj) return;
+    const banner = document.getElementById("agent_banner");
+    banner.style.display = "block";
+    banner.textContent = "Agentic AI is analyzing PDM boundary rules and generating nominal + edge-case order variants...";
+
+    const res = await fetch("/api/cws/ai-generate-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item_number: currentObj.item_number, revision: currentObj.revision, count: 4 })
+    });
+    const data = await res.json();
+    orderColumns = data.orders;
+    banner.textContent = `Generated ${orderColumns.length} test orders via ${data.agent} (includes nominal, min/max boundaries, and 1 out-of-bounds test case).`;
+    renderMatrix();
+  }
+
+  async function submitBatch() {
+    if (!currentObj) return;
+    const payload = {
+      item_number: currentObj.item_number,
+      revision: currentObj.revision,
+      execution_mode: document.getElementById("execution_mode").value,
+      source: "CWS_WEB",
+      orders: orderColumns
+    };
+    const res = await fetch("/api/cws/batches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || "Batch failed");
+      return;
+    }
+    loadBatches();
+  }
+
+  async function uploadSapXml() {
+    const inp = document.getElementById("sap_xml_file");
+    if (!inp.files.length) return;
+    const mode = document.getElementById("execution_mode").value;
+    const fd = new FormData();
+    fd.append("file", inp.files[0]);
+    const res = await fetch(`/api/cws/ingest-xml?execution_mode=${mode}`, { method: "POST", body: fd });
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || "SAP XML ingestion failed");
+      return;
+    }
+    inp.value = "";
+    loadBatches();
+  }
+
+  async function inspectXml(s3Key) {
+    const res = await fetch(`/api/cws/xml-preview?s3_key=${encodeURIComponent(s3Key)}`);
+    const txt = await res.text();
+    document.getElementById("xml_panel").style.display = "block";
+    document.getElementById("xml_panel_title").textContent = `S3 Vault XML: ${s3Key}`;
+    document.getElementById("xml_panel_content").textContent = txt;
+    document.getElementById("xml_panel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function loadBatches() {
+    const res = await fetch("/api/cws/batches");
+    const batches = await res.json();
+    const container = document.getElementById("batches_container");
+    if (!batches.length) {
+      container.innerHTML = "<p style='color:#64748b;font-size:13px;'>No batches executed yet.</p>";
+      return;
+    }
+    container.innerHTML = batches.map(b => `
+      <div style="border:1px solid #cbd5e1; border-radius:6px; padding:12px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+          <div><strong>Batch ${b.batch_code}</strong> &nbsp;|&nbsp; Base: <code>${b.base_item_number}/${b.base_revision}</code> &nbsp;|&nbsp; Mode: <strong>${b.execution_mode}</strong></div>
+          <div style="color:#64748b;">${b.created_at} (${b.source})</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Configured Object ID</th>
+              <th>Parameters</th>
+              <th>PDM Gate</th>
+              <th>CAD Queue</th>
+              <th>S3 XML Artifacts</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${b.orders.map(o => `
+              <tr>
+                <td><strong>${o.order_seq}</strong></td>
+                <td><code>${o.configured_object_id || "—"}</code></td>
+                <td style="font-size:12px;">${Object.entries(o.parameters).map(([k,v]) => `${k}=${v}`).join(", ")}</td>
+                <td>
+                  <span class="pill ${o.pdm_status === 'VALIDATED_PDM' ? 'pass' : 'fail'}">${o.pdm_status}</span>
+                  ${o.validation_errors.map(e => `<div style="color:#b91c1c;font-size:11px;margin-top:3px;">${e}</div>`).join("")}
+                </td>
+                <td><span class="pill ${o.cad_status === 'QUEUED' ? 'queue' : 'skip'}">${o.cad_status}</span></td>
+                <td>
+                  ${o.sap_xml_key ? `<button class="secondary" style="padding:3px 7px;font-size:11px;" onclick="inspectXml('${o.sap_xml_key}')">SAP XML</button>` : ""}
+                  ${o.creo_xml_key ? `<button class="secondary" style="padding:3px 7px;font-size:11px;" onclick="inspectXml('${o.creo_xml_key}')">Creo XML</button>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `).join("");
+  }
+
+  init();
+</script>
+</body>
+</html>
